@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { INTRO_STORY, LEVEL_1_ITEMS, LEVEL_2_ITEMS } from "../constants.js";
+import { INTRO_STORY, LEVEL_1_ITEMS, LEVEL_2_ITEMS, LEVEL_3_ITEMS } from "../constants.js";
 
 /* ─── FUEL METER ────────────────────────────────────────────────────── */
 export function FuelMeter({ fuel }) {
@@ -64,7 +64,7 @@ export function Hud({
                   <span className="objective-desc">Perform Shrine Ritual</span>
                 </div>
               </>
-            ) : (
+            ) : level === 2 ? (
               <>
                 <div className="objective-item">
                   <span className={`checkbox ${collectedCount >= 4 ? "checked" : ""}`} />
@@ -73,6 +73,17 @@ export function Hud({
                 <div className="objective-item">
                   <span className={`checkbox ${phase === "ritual" ? "checked" : ""}`} />
                   <span className="objective-desc">Perform Temple Altar Ritual</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="objective-item">
+                  <span className={`checkbox ${collectedCount >= 4 ? "checked" : ""}`} />
+                  <span className="objective-desc">Collect 4 Final Relics ({collectedCount}/4)</span>
+                </div>
+                <div className="objective-item">
+                  <span className={`checkbox ${phase === "ritual" ? "checked" : ""}`} />
+                  <span className="objective-desc">Perform Final Mandir Ritual</span>
                 </div>
               </>
             )}
@@ -134,13 +145,17 @@ export function Hud({
               LEVEL_1_ITEMS.filter((item) => collectedItems.includes(item.id)).map((item) => (
                 <span key={item.id} className="inv-badge item-lamp">🕯️ {item.name}</span>
               ))
-            ) : (
+            ) : level === 2 ? (
               <>
                 {collectedItems.includes(0) && <span className="inv-badge item-bell">🔔 Sacred Bell</span>}
                 {collectedItems.includes(1) && <span className="inv-badge item-beads">📿 Prayer Beads</span>}
                 {collectedItems.includes(2) && <span className="inv-badge item-scroll">📜 Ancient Scroll</span>}
                 {collectedItems.includes(3) && <span className="inv-badge item-vajra">⚡ Ritual Vajra</span>}
               </>
+            ) : (
+              LEVEL_3_ITEMS.filter((item) => collectedItems.includes(item.id)).map((item) => (
+                <span key={item.id} className="inv-badge item-scroll">🗝️ {item.name}</span>
+              ))
             )}
           </div>
         </div>
@@ -294,7 +309,7 @@ export function StatsScreen({
             <span className="stat-val">{healthRemaining}%</span>
           </div>
           <div className="stat-item">
-            <span className="stat-name">Cultural Artifacts Found:</span>
+            <span className="stat-name">{level === 3 ? "Final Relics Found:" : "Cultural Artifacts Found:"}</span>
             <span className="stat-val">{itemsCount} / {level === 1 ? 3 : 4}</span>
           </div>
           <div className="stat-item">
@@ -319,9 +334,9 @@ export function StatsScreen({
         </section>
       )}
 
-      {level === 1 ? (
+      {level < 3 ? (
         <button className="start-button" type="button" onClick={onContinue}>
-          Continue to Level 2
+          Continue to Level {level + 1}
         </button>
       ) : (
         <button className="start-button" type="button" onClick={onRestartGame}>

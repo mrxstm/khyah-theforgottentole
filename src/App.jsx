@@ -9,6 +9,7 @@ import {
   LEVEL_CONFIGS,
   LEVEL_1_ITEMS,
   LEVEL_2_ITEMS,
+  LEVEL_3_ITEMS,
   HEALTH_PICKUPS,
   LAMP_OIL_PICKUPS,
 } from "./constants.js";
@@ -130,6 +131,7 @@ function GameScene({
                 position={item.position}
                 collected={collected.includes(item.id)}
                 ritual={ritual}
+                altarPosition={LEVEL_CONFIGS[1].shrinePosition}
               />
             ))}
             <PickupLantern visible={!hasLantern} nearPlayer={nearPickup} position={LEVEL_CONFIGS[1].pickupLanternPosition} />
@@ -152,7 +154,7 @@ function GameScene({
         {/* Level 2 Specific Entities */}
         {level === 2 && (
           <>
-            <NewariTemple />
+            <NewariTemple doorOpen={false} />
             <Altar phase={phase} collectedCount={collected.length} />
             {LEVEL_2_ITEMS.map((item) => (
               <CulturalItem
@@ -162,6 +164,7 @@ function GameScene({
                 position={item.position}
                 collected={collected.includes(item.id)}
                 ritual={ritual}
+                altarPosition={LEVEL_CONFIGS[2].shrinePosition}
               />
             ))}
             <PickupLantern visible={!hasLantern} nearPlayer={nearPickup} position={LEVEL_CONFIGS[2].pickupLanternPosition} />
@@ -189,6 +192,80 @@ function GameScene({
               patrolOrigin={[4.0, 0, 14.0]}
               patrolRadius={6.0}
               detectionRange={22.0}
+              isPaused={isPaused}
+            />
+          </>
+        )}
+
+        {/* Level 3 Specific Entities */}
+        {level === 3 && (
+          <>
+            <NewariTemple doorOpen={false} />
+            <Altar phase={phase} collectedCount={collected.length} position={LEVEL_CONFIGS[3].shrinePosition} />
+            {LEVEL_3_ITEMS.map((item) => (
+              <group key={`lvl3-pedestal-${item.id}`} position={[item.position[0], 0.0, item.position[2]]}>
+                <mesh castShadow receiveShadow>
+                  <cylinderGeometry args={[0.44, 0.5, 0.18, 12]} />
+                  <meshStandardMaterial color="#3a241d" roughness={0.92} />
+                </mesh>
+                <mesh position={[0, 0.12, 0]} castShadow>
+                  <cylinderGeometry args={[0.34, 0.4, 0.09, 12]} />
+                  <meshStandardMaterial color="#5a3426" roughness={0.88} />
+                </mesh>
+                {!collected.includes(item.id) && (
+                  <pointLight position={[0, 0.62, 0]} color="#ff7a32" intensity={1.3} distance={3.6} decay={2.2} />
+                )}
+              </group>
+            ))}
+            {LEVEL_3_ITEMS.map((item) => (
+              <CulturalItem
+                key={item.id}
+                id={item.id}
+                type={item.type}
+                position={item.position}
+                collected={collected.includes(item.id)}
+                ritual={ritual}
+                altarPosition={LEVEL_CONFIGS[3].shrinePosition}
+              />
+            ))}
+            <PickupLantern visible={!hasLantern} nearPlayer={nearPickup} position={LEVEL_CONFIGS[3].pickupLanternPosition} />
+            <Khyaa
+              id={0}
+              level={level}
+              phaseRef={phaseRef}
+              playerRef={playerRef}
+              fuelRef={fuelRef}
+              onAttack={onAttack}
+              onThreat={onThreat}
+              patrolOrigin={[-14.0, 0, -11.5]}
+              patrolRadius={7.4}
+              detectionRange={28.0}
+              isPaused={isPaused}
+            />
+            <Khyaa
+              id={1}
+              level={level}
+              phaseRef={phaseRef}
+              playerRef={playerRef}
+              fuelRef={fuelRef}
+              onAttack={onAttack}
+              onThreat={onThreat}
+              patrolOrigin={[14.0, 0, -11.0]}
+              patrolRadius={7.2}
+              detectionRange={28.0}
+              isPaused={isPaused}
+            />
+            <Khyaa
+              id={2}
+              level={level}
+              phaseRef={phaseRef}
+              playerRef={playerRef}
+              fuelRef={fuelRef}
+              onAttack={onAttack}
+              onThreat={onThreat}
+              patrolOrigin={[0.0, 0, 6.5]}
+              patrolRadius={8.6}
+              detectionRange={30.0}
               isPaused={isPaused}
             />
           </>
@@ -277,7 +354,6 @@ export default function App() {
   const [threat, setThreat] = useState(0);
   const [gameKey, setGameKey] = useState(0);
   const [interactionPrompt, setInteractionPrompt] = useState(null);
-  const [, setGhostThreats] = useState({});
 
   // Health and attack trackers
   const [health, setHealth] = useState(100);
@@ -289,6 +365,7 @@ export default function App() {
   const [unlockedAchievements, setUnlockedAchievements] = useState([]);
   const [timeTaken, setTimeTaken] = useState(0);
   const [rating, setRating] = useState("C");
+  const [templeDoorOpen, setTempleDoorOpen] = useState(false);
 
   const phaseRef = useRef(phase);
   const fuelRef = useRef(FUEL_MAX);
@@ -300,6 +377,8 @@ export default function App() {
   const collectedHealthRef = useRef(new Set());
   const collectedLampOilRef = useRef(new Set());
   const timeElapsedRef = useRef(0);
+  const ghostThreatsRef = useRef({});
+  const lastThreatFlushRef = useRef(0);
 
   const {
     setMusicMode,
@@ -418,7 +497,8 @@ export default function App() {
     setFuel(FUEL_MAX);
     setRitualProgress(0);
     setThreat(0);
-    setGhostThreats({});
+    ghostThreatsRef.current = {};
+    lastThreatFlushRef.current = 0;
     setUnlockedAchievements([]);
     setMessage(LEVEL_CONFIGS[levelId].introMessage);
     setInteractionPrompt(null);
@@ -452,6 +532,13 @@ export default function App() {
     unlock();
     setLevel(2);
     resetGame(2);
+    setPhase("hunt");
+  }, [unlock, resetGame]);
+
+  const continueToLevel3 = useCallback(() => {
+    unlock();
+    setLevel(3);
+    resetGame(3);
     setPhase("hunt");
   }, [unlock, resetGame]);
 
@@ -497,11 +584,20 @@ export default function App() {
         setMessage(`Found ${itemNames[id]}. ${nextCount} / 3 sacred items collected.`);
       }
     } else {
-      if (nextCount === maxItems) {
-        setMessage("All cultural artifacts collected. Perform the ritual at the temple altar.");
+      if (level === 2) {
+        if (nextCount === maxItems) {
+          setMessage("All cultural artifacts collected. Perform the ritual at the temple altar.");
+        } else {
+          const itemNames = ["Sacred Bell", "Prayer Beads", "Ancient Scroll", "Ritual Vajra"];
+          setMessage(`Found ${itemNames[id] ?? "Cultural Artifact"}. ${nextCount} / 4 artifacts collected.`);
+        }
       } else {
-        const itemNames = ["Sacred Bell", "Prayer Beads", "Ancient Scroll", "Ritual Vajra"];
-        setMessage(`Found ${itemNames[id] ?? "Cultural Artifact"}. ${nextCount} / 4 artifacts collected.`);
+        if (nextCount === maxItems) {
+          setMessage("All final relics collected. Return to the mandir altar and begin the last ritual.");
+        } else {
+          const itemNames = ["Iron Temple Key", "Buried Prayer Beads", "Ancient Seal Scroll", "Skull Oil Lamp"];
+          setMessage(`Recovered ${itemNames[id] ?? "Final Relic"}. ${nextCount} / 4 relics collected.`);
+        }
       }
     }
   }, [playPickup, level]);
@@ -584,7 +680,13 @@ export default function App() {
     // Compute rating
     const finalRating = calculateRating(rawTime, healthVal, fuelVal);
     setRating(finalRating);
-    setMessage(level === 1 ? "The sacred items have sealed the night." : "The artifacts have sealed the temple.");
+    setMessage(
+      level === 1
+        ? "The sacred items have sealed the night."
+        : level === 2
+          ? "The artifacts have sealed the temple."
+          : "The final relics have sealed the mandir grounds."
+    );
   }, [playFinal, level, health, attacksSurvived, unlockAchievement]);
 
   const handleGhostAttack = useCallback((damage) => {
@@ -604,15 +706,22 @@ export default function App() {
 
   const updateThreat = useCallback((distance, ghostId) => {
     const tVal = clamp(1 - distance / 13, 0, 1);
-    setGhostThreats((prev) => {
-      if (prev[ghostId] === tVal) return prev;
-      const next = { ...prev, [ghostId]: tVal };
-      const maxT = Math.max(...Object.values(next));
-      setThreat(maxT);
-      return next;
-    });
+    const prev = ghostThreatsRef.current[ghostId] ?? -1;
+    if (Math.abs(prev - tVal) < 0.03) return;
+
+    ghostThreatsRef.current[ghostId] = tVal;
+    const now = performance.now();
+    if (now - lastThreatFlushRef.current > 100) {
+      lastThreatFlushRef.current = now;
+      let maxT = 0;
+      for (const val of Object.values(ghostThreatsRef.current)) {
+        if (val > maxT) maxT = val;
+      }
+      setThreat((current) => (Math.abs(current - maxT) < 0.03 ? current : maxT));
+    }
+
     // Trigger growl sound if threat increases and is nearby
-    if (tVal > 0.65 && Math.random() < 0.08) {
+    if (tVal > 0.65 && Math.random() < 0.04) {
       playGhostGrowl();
     }
   }, [playGhostGrowl]);
@@ -699,7 +808,7 @@ export default function App() {
           attacksSurvived={attacksSurvived}
           unlockedAchievements={unlockedAchievements}
           rating={rating}
-          onContinue={continueToLevel2}
+          onContinue={level === 1 ? continueToLevel2 : continueToLevel3}
           onRestartGame={startGame}
         />
       )}

@@ -22,6 +22,7 @@ export function BrickFloor({ level }) {
     for (let x = -limit + 1; x <= limit - 1; x += 2) {
       for (let z = -limit + 1; z <= limit - 1; z += 1.2) {
         if (level === 2 && x > -4.0 && x < 4.0 && z > -20.0 && z < -12.0) continue;
+        if (level === 3 && x > -9.8 && x < 9.8 && z > -31.5 && z < -20.5) continue;
         const offset = Math.round(z * 10) % 2 === 0 ? 0 : 0.95;
         items.push({
           key: index,
@@ -203,6 +204,131 @@ export function CourtyardWalls({ level }) {
       <mesh position={[0, 1.55, limit]} castShadow receiveShadow><boxGeometry args={[limit * 2 + 2, 3.1, 1]} />{wallMaterial}</mesh>
       <mesh position={[-limit, 1.55, 0]} castShadow receiveShadow><boxGeometry args={[1, 3.1, limit * 2 + 2]} />{wallMaterial}</mesh>
       <mesh position={[limit, 1.55, 0]} castShadow receiveShadow><boxGeometry args={[1, 3.1, limit * 2 + 2]} />{wallMaterial}</mesh>
+    </group>
+  );
+}
+
+export function UndergroundSanctum({ level }) {
+  if (level !== 3) return null;
+
+  const pathMarkers = [
+    [0.0, -0.15, -14.9],
+    [0.0, -0.58, -16.2],
+    [0.0, -1.02, -17.5],
+    [0.0, -1.45, -18.8],
+    [0.0, -1.9, -20.1],
+    [0.0, -2.35, -21.4],
+    [0.0, -2.78, -22.7],
+    [0.0, -2.95, -24.0],
+  ];
+
+  const ghostCues = [
+    [-5.8, -2.7, -25.4],
+    [5.8, -2.7, -25.0],
+    [0.0, -2.7, -29.2],
+  ];
+
+  return (
+    <group>
+      {/* Sloped descent from mandir door to the basement chamber */}
+      <mesh position={[0, -1.45, -17.7]} rotation={[-0.26, 0, 0]} receiveShadow>
+        <boxGeometry args={[3.2, 0.18, 9.4]} />
+        <meshStandardMaterial color="#241713" roughness={0.9} />
+      </mesh>
+
+      {/* Basement chamber floor */}
+      <mesh position={[0, -3.05, -26.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[18, 11]} />
+        <meshStandardMaterial color="#1a120f" roughness={0.95} />
+      </mesh>
+
+      {/* Chamber walls */}
+      <mesh position={[0, -1.85, -31.6]} castShadow receiveShadow>
+        <boxGeometry args={[18.6, 2.6, 0.7]} />
+        <meshStandardMaterial color="#2a1813" roughness={0.9} />
+      </mesh>
+      <mesh position={[-9.1, -1.85, -26.0]} castShadow receiveShadow>
+        <boxGeometry args={[0.7, 2.6, 11.2]} />
+        <meshStandardMaterial color="#2a1813" roughness={0.9} />
+      </mesh>
+      <mesh position={[9.1, -1.85, -26.0]} castShadow receiveShadow>
+        <boxGeometry args={[0.7, 2.6, 11.2]} />
+        <meshStandardMaterial color="#2a1813" roughness={0.9} />
+      </mesh>
+
+      {/* Front retaining wall leaves center opening toward the ramp */}
+      <mesh position={[-6.3, -1.85, -20.4]} castShadow receiveShadow>
+        <boxGeometry args={[5.8, 2.6, 0.7]} />
+        <meshStandardMaterial color="#2a1813" roughness={0.9} />
+      </mesh>
+      <mesh position={[6.3, -1.85, -20.4]} castShadow receiveShadow>
+        <boxGeometry args={[5.8, 2.6, 0.7]} />
+        <meshStandardMaterial color="#2a1813" roughness={0.9} />
+      </mesh>
+
+      {/* Low atmospheric lighting underground */}
+      <pointLight position={[0, -1.2, -26.5]} color="#ff5a24" intensity={1.8} distance={15} decay={2.3} />
+
+      {/* Flame breadcrumb path to teach players where to descend */}
+      {pathMarkers.map((position, idx) => (
+        <group key={`path-guide-${idx}`} position={position}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.35, 0.5, 24]} />
+            <meshStandardMaterial color="#ff8f40" emissive="#ff4c12" emissiveIntensity={1.5} transparent opacity={0.72} />
+          </mesh>
+          <pointLight position={[0, 0.24, 0]} color="#ff7a2a" intensity={1.2} distance={2.8} decay={2.0} />
+        </group>
+      ))}
+
+      {/* Ominous red cues near ghost patrol zones so players know danger areas */}
+      {ghostCues.map((position, idx) => (
+        <group key={`ghost-cue-${idx}`} position={position}>
+          <mesh position={[0, -0.2, 0]} castShadow>
+            <cylinderGeometry args={[0.22, 0.28, 0.18, 10]} />
+            <meshStandardMaterial color="#2d1713" roughness={0.92} />
+          </mesh>
+          <mesh position={[0, 0.15, 0]}>
+            <sphereGeometry args={[0.09, 12, 12]} />
+            <meshStandardMaterial color="#ff3b2b" emissive="#ff1200" emissiveIntensity={2.7} />
+          </mesh>
+          <pointLight position={[0, 0.2, 0]} color="#ff2d1f" intensity={1.4} distance={3.8} decay={2.2} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export function UndergroundClutter({ level }) {
+  if (level !== 3) return null;
+
+  const props = [
+    { id: 0, position: [-6.8, -2.95, -29.0], color: "#3a241c", scale: 1.0 },
+    { id: 1, position: [-4.8, -2.95, -24.2], color: "#412820", scale: 0.8 },
+    { id: 2, position: [6.6, -2.95, -28.5], color: "#3d261e", scale: 1.1 },
+    { id: 3, position: [4.9, -2.95, -23.9], color: "#3f2820", scale: 0.85 },
+    { id: 4, position: [0.0, -2.95, -30.0], color: "#2f1d17", scale: 1.2 },
+    { id: 5, position: [-7.4, -2.95, -21.8], color: "#3b241c", scale: 0.95 },
+    { id: 6, position: [7.5, -2.95, -21.9], color: "#3b241c", scale: 0.95 },
+  ];
+
+  return (
+    <group>
+      {props.map((prop) => (
+        <group key={prop.id} position={prop.position}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.9 * prop.scale, 0.22, 0.9 * prop.scale]} />
+            <meshStandardMaterial color={prop.color} roughness={0.95} />
+          </mesh>
+          <mesh position={[0, 0.16, 0]} castShadow>
+            <cylinderGeometry args={[0.14, 0.18, 0.18, 8]} />
+            <meshStandardMaterial color="#6d4a37" roughness={0.88} />
+          </mesh>
+          <mesh position={[0.08, 0.27, -0.04]} castShadow>
+            <sphereGeometry args={[0.08, 10, 10]} />
+            <meshStandardMaterial color="#b38f68" roughness={0.72} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }

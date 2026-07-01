@@ -37,6 +37,13 @@ export const LEVEL_2_ITEMS = [
   { id: 3, name: "Ritual Vajra",   position: [ 16.5, 0.34, -12.0], type: "vajra"  },  // inside House 2 NE
 ];
 
+export const LEVEL_3_ITEMS = [
+  { id: 0, name: "Iron Temple Key", position: [-19.8, 0.34, -16.6], type: "vajra" },
+  { id: 1, name: "Buried Prayer Beads", position: [19.7, 0.34, -15.4], type: "beads" },
+  { id: 2, name: "Ancient Seal Scroll", position: [-8.0, 0.34, 6.5], type: "scroll" },
+  { id: 3, name: "Skull Oil Lamp", position: [10.5, 0.34, 7.8], type: "karuwa" },
+];
+
 // Health pickup coordinates for both levels
 export const HEALTH_PICKUPS = {
   1: [
@@ -47,6 +54,10 @@ export const HEALTH_PICKUPS = {
     { id: 20, name: "Traditional Ayurvedic Herbs", position: [-15.0, 0.22, -15.0], amount: 30 },
     { id: 21, name: "Traditional Ayurvedic Herbs", position: [15.0, 0.22, 10.0], amount: 30 },
     { id: 22, name: "Traditional Ayurvedic Herbs", position: [0.0, 0.22, 5.0], amount: 30 }
+  ],
+  3: [
+    { id: 30, name: "Traditional Ayurvedic Herbs", position: [0.0, 0.22, -2.5], amount: 25 },
+    { id: 31, name: "Traditional Ayurvedic Herbs", position: [18.6, 0.22, -17.6], amount: 20 },
   ]
 };
 
@@ -59,6 +70,11 @@ export const LAMP_OIL_PICKUPS = {
     { id: 201, position: [ 0.0, 0.34,  4.0], amount: 30 }, // centre courtyard
     { id: 202, position: [-6.0, 0.34, -2.0], amount: 30 }, // west path
     { id: 203, position: [ 6.0, 0.34, -2.0], amount: 30 }, // east path
+  ],
+  3: [
+    { id: 301, position: [ 2.0, 0.34,  10.5], amount: 25 },
+    { id: 302, position: [-18.3, 0.34, -14.5], amount: 20 },
+    { id: 303, position: [ 18.2, 0.34, -17.0], amount: 20 },
   ]
 };
 
@@ -107,6 +123,24 @@ export const LEVEL_CONFIGS = {
       { position: [-10.0, 1.65, -22.0], size: [8.0, 3.3, 6.0], face: "south" },
       { position: [ 10.0, 1.65, -22.0], size: [8.0, 3.3, 6.0], face: "south" },
       { position: [  0.0, 1.65,  23.5], size: [14.0, 3.3, 5.0], face: "north" },
+    ]
+  },
+  3: {
+    mapLimit: 30,
+    startPosition: [0, 1.68, 20.0],
+    pickupLanternPosition: [4.0, 0.34, 13.6],
+    shrinePosition: [0, 0.1, -11.0],
+    shrineRadius: 3.5,
+    maxItems: 4,
+    objectiveLabel: "Final Relics",
+    introMessage: "Final Night: gather the relics across the ground floor before the Khyaa surround you.",
+    pickupMessage: "Lantern in hand. Recover all four relics in the courtyard and survive the hunt.",
+    houses: [
+      { position: [-19.0, 1.65, -16.0], size: [8.0, 3.3, 7.0], face: "east", enterable: true },
+      { position: [ 19.0, 1.65, -16.0], size: [8.0, 3.3, 7.0], face: "west", enterable: true },
+      { position: [  0.0, 1.65,  27.0], size: [16.0, 3.3, 5.0], face: "north" },
+      { position: [-23.0, 1.65,   0.0], size: [5.0, 3.3, 16.0], face: "east" },
+      { position: [ 23.0, 1.65,   0.0], size: [5.0, 3.3, 16.0], face: "west" },
     ]
   }
 };

@@ -2,7 +2,7 @@ import { PointerLockControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { HEALTH_PICKUPS, LAMP_OIL_PICKUPS, LEVEL_1_ITEMS, LEVEL_2_ITEMS, LEVEL_CONFIGS } from "../constants.js";
+import { HEALTH_PICKUPS, LAMP_OIL_PICKUPS, LEVEL_1_ITEMS, LEVEL_2_ITEMS, LEVEL_3_ITEMS, LEVEL_CONFIGS } from "../constants.js";
 
 function flatDistance(a, b) {
   const dx = a.x - b.x;
@@ -73,6 +73,13 @@ function isBlocked(x, z, levelId) {
     // ── Solid (non-enterable) house: entire bounding box is blocked ─────────
     return true;
   });
+}
+
+function getGroundOffset(levelId, x, z) {
+  if (levelId !== 3) return 0;
+  void x;
+  void z;
+  return 0;
 }
 
 export function FirstPersonController({
@@ -179,7 +186,8 @@ export function FirstPersonController({
 
     // View-bobbing
     const bob = moving ? Math.sin(state.clock.getElapsedTime() * 10.5) * 0.035 : 0;
-    camera.position.y = spawnY + bob;
+    const groundOffset = getGroundOffset(level, camera.position.x, camera.position.z);
+    camera.position.y = spawnY + groundOffset + bob;
 
     // Decay and Apply Camera Shake
     let currentShakeX = 0;
@@ -268,6 +276,29 @@ export function FirstPersonController({
         }
       } else if (level === 2) {
         LEVEL_2_ITEMS.forEach((item) => {
+          if (collectedRef.current.has(item.id)) return;
+          const itemPos = new THREE.Vector3(item.position[0], 0, item.position[2]);
+          if (flatDistance(flatPlayer, itemPos) < 2.0) {
+            activePrompt = `Press E to Grab ${item.name}`;
+            if (keys.current.KeyE) {
+              onCollectLamp(item.id);
+              activePrompt = null;
+            }
+          }
+        });
+
+        if (phase === "hunt" && collectedCountRef.current === currentConfig.maxItems) {
+          const altarPos = new THREE.Vector3(...currentConfig.shrinePosition);
+          if (flatDistance(flatPlayer, altarPos) < currentConfig.shrineRadius) {
+            activePrompt = "Press E to Perform Ritual";
+            if (keys.current.KeyE) {
+              onStartRitual();
+              activePrompt = null;
+            }
+          }
+        }
+      } else if (level === 3) {
+        LEVEL_3_ITEMS.forEach((item) => {
           if (collectedRef.current.has(item.id)) return;
           const itemPos = new THREE.Vector3(item.position[0], 0, item.position[2]);
           if (flatDistance(flatPlayer, itemPos) < 2.0) {

@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import { LEVEL_1_ITEMS } from "../constants.js";
+import { LEVEL_1_ITEMS, LEVEL_CONFIGS } from "../constants.js";
 
 /* ─── GROUND PICKUP LANTERN ─────────────────────────────────────────── */
 export function PickupLantern({ visible, nearPlayer, position }) {
@@ -145,7 +145,16 @@ export function Lamp({ lamp, collected, ritual }) {
 }
 
 /* ─── NEWARI PAGODA TEMPLE (LEVEL 2 ENVIRONMENT) ───────────────────── */
-export function NewariTemple() {
+export function NewariTemple({ doorOpen = false }) {
+  const doorPivotRef = useRef(null);
+
+  useFrame((_, delta) => {
+    if (!doorPivotRef.current) return;
+    const target = doorOpen ? -Math.PI * 0.5 : 0;
+    const current = doorPivotRef.current.rotation.y;
+    doorPivotRef.current.rotation.y += (target - current) * Math.min(1, delta * 5.5);
+  });
+
   return (
     <group position={[0, 0, -16.0]}>
       {/* Stone base plinth */}
@@ -164,16 +173,18 @@ export function NewariTemple() {
         <meshStandardMaterial color="#612a1f" roughness={0.8} />
       </mesh>
 
-      {/* Wooden door */}
-      <group position={[0, 1.4, 2.01]}>
-        <mesh castShadow>
-          <boxGeometry args={[1.2, 1.6, 0.1]} />
-          <meshStandardMaterial color="#211512" roughness={0.7} />
-        </mesh>
-        <mesh position={[0, 0, -0.02]}>
-          <boxGeometry args={[1.0, 1.5, 0.05]} />
-          <meshStandardMaterial color="#080504" roughness={0.95} />
-        </mesh>
+      {/* Wooden door (animated hinge) */}
+      <group position={[0.6, 1.4, 2.01]} ref={doorPivotRef}>
+        <group position={[-0.6, 0, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[1.2, 1.6, 0.1]} />
+            <meshStandardMaterial color="#211512" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0, -0.02]}>
+            <boxGeometry args={[1.0, 1.5, 0.05]} />
+            <meshStandardMaterial color="#080504" roughness={0.95} />
+          </mesh>
+        </group>
       </group>
 
       {/* Roof tier 1 */}
@@ -220,7 +231,7 @@ export function NewariTemple() {
 }
 
 /* ─── LEVEL 2 ALTAR TABLE ───────────────────────────────────────────── */
-export function Altar({ phase, collectedCount }) {
+export function Altar({ phase, collectedCount, position = [0, 0.1, -11.0] }) {
   const complete = collectedCount >= 4;
   const active = phase === "ritual" || phase === "won";
   const glowRef = useRef(null);
@@ -236,7 +247,7 @@ export function Altar({ phase, collectedCount }) {
   });
 
   return (
-    <group position={[0, 0.1, -11.0]}>
+    <group position={position}>
       {/* Table base */}
       <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.6, 0.7, 1.0]} />
@@ -277,23 +288,29 @@ export function Altar({ phase, collectedCount }) {
 }
 
 /* ─── LEVEL 2 CULTURAL COLLECTIBLE ITEMS ───────────────────────────── */
-export function CulturalItem({ id, type, position, collected, ritual }) {
+export function CulturalItem({ id, type, position, collected, ritual, altarPosition = null }) {
   const groupRef = useRef(null);
+  const baseY = position?.[1] ?? 0.34;
 
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.getElapsedTime();
     if (collected) {
-      if (ritual) {
-        // Position them on the altar in a neat row during ritual
+      if (ritual && baseY > -1) {
+        // Position them on the altar/shrine in a neat row during ritual
         const xOffset = id === 0 ? -0.4 : id === 1 ? 0 : 0.4;
-        groupRef.current.position.set(xOffset, 0.88, -10.8);
+        // Use provided altarPosition (from level config) or fall back to previous hardcoded altar
+        const altar = altarPosition ?? (LEVEL_CONFIGS[2].shrinePosition || [0, 0.1, -10.8]);
+        const altarX = altar[0] ?? 0;
+        const altarY = altar[1] ?? 0;
+        const altarZ = altar[2] ?? 0;
+        groupRef.current.position.set(altarX + xOffset, altarY + 0.77, altarZ + 0.0);
         groupRef.current.rotation.y = t * 0.4;
       } else {
         groupRef.current.position.y = -0.5; // hide until ritual
       }
     } else {
-      groupRef.current.position.y = 0.58 + Math.sin(t * 2.5 + id) * 0.04;
+      groupRef.current.position.y = baseY + 0.24 + Math.sin(t * 2.5 + id) * 0.04;
       groupRef.current.rotation.y = t * 0.7;
     }
   });
