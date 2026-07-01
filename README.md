@@ -66,9 +66,3 @@ Next steps / TODOs
 License
 -------
 This repository contains user-provided assets. Review licenses for any third-party audio or 3D models you add.
-
-Contact
--------
-If you'd like, I can:
-- add a CC0 sample audio file into `public/audio/` now so you can hear real samples immediately, or
-- tune volumes and add a short reverb/fade to the scream and ambient. 
